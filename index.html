@@ -1,0 +1,240 @@
+
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NDH - QUẢN LÝ HỒ SƠ DỰ ÁN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(120deg, #e0f2fe 0%, #dbeafe 100%);
+            overflow: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.5);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .company-item.active {
+            background-color: rgba(59, 130, 246, 0.8);
+            color: white;
+        }
+         .company-item.active:hover {
+            background-color: rgba(37, 99, 235, 0.9);
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+    
+    <div class="flex h-screen p-4 gap-4">
+        <!-- Sidebar -->
+        <aside class="w-1/3 glass-card rounded-2xl p-4 flex flex-col shadow-lg">
+            <div class="px-2 flex justify-between items-center mb-4">
+                <h2 class="text-sm font-bold text-sky-800 uppercase tracking-wider">Danh sách Công ty</h2>
+                <button id="add-company-btn" class="text-sky-700 font-semibold hover:text-sky-900 transition text-sm">+ Thêm</button>
+            </div>
+            
+            <div id="company-list-container" class="flex-grow overflow-y-auto pr-2">
+                 <!-- Company list will be rendered here -->
+            </div>
+
+             <div class="mt-auto pt-4 border-t border-white/20">
+                <div class="px-2">
+                    <h1 class="text-lg font-bold text-gray-900">NDH - QUẢN LÝ HỒ SƠ</h1>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main id="main-content" class="w-2/3 flex flex-col gap-4">
+            <div id="content-container" class="glass-card rounded-2xl p-6 shadow-lg flex-grow overflow-y-auto">
+                 <div id="welcome-message">
+                    <div class="text-center h-full flex flex-col justify-center items-center">
+                        <svg class="mx-auto h-16 w-16 text-sky-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h12M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-12a2.25 2.25 0 01-2.25-2.25V3m12.75 0v6.75a2.25 2.25 0 01-2.25 2.25H9.75a2.25 2.25 0 01-2.25-2.25V3" />
+                        </svg>
+                        <h2 class="mt-4 text-2xl font-semibold text-gray-800">Chọn một công ty</h2>
+                        <p class="mt-2 text-gray-500">Vui lòng chọn một công ty từ danh sách bên trái để bắt đầu quản lý.</p>
+                    </div>
+                </div>
+                <div id="company-view" class="hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 id="company-title" class="text-xl font-bold text-sky-900"></h3>
+                        <button id="add-url-btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-200">+ Thêm URL</button>
+                    </div>
+                    <div id="url-list-container" class="space-y-4"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let appData = {
+            companies: [],
+            selectedCompanyId: null,
+        };
+
+        // --- DOM Elements ---
+        const companyListContainer = document.getElementById('company-list-container');
+        const welcomeMessageEl = document.getElementById('welcome-message');
+        const companyViewEl = document.getElementById('company-view');
+        const companyTitleEl = document.getElementById('company-title');
+        const addUrlBtn = document.getElementById('add-url-btn');
+        const urlListContainer = document.getElementById('url-list-container');
+        const addCompanyBtn = document.getElementById('add-company-btn');
+
+        // --- Data Functions ---
+        function saveData() {
+            localStorage.setItem('ndhProjectManagerData', JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const savedData = localStorage.getItem('ndhProjectManagerData');
+            if (savedData) {
+                appData = JSON.parse(savedData);
+            } else {
+                // Initialize with default data if nothing is saved
+                appData.companies = [
+                    { id: Date.now(), name: 'CÔNG TY VITECCONS', urls: [] },
+                    { id: Date.now() + 1, name: 'CÔNG TY 468', urls: [] },
+                ];
+                saveData();
+            }
+        }
+        
+        // --- UI Rendering Functions ---
+
+        function renderCompanyList() {
+            companyListContainer.innerHTML = '';
+            appData.companies.forEach(company => {
+                const companyCard = document.createElement('div');
+                companyCard.className = `company-item glass-card rounded-xl p-4 mb-2 cursor-pointer transition ${company.id === appData.selectedCompanyId ? 'active' : ''}`;
+                companyCard.textContent = company.name;
+                companyCard.onclick = () => selectCompany(company.id);
+                companyListContainer.appendChild(companyCard);
+            });
+        }
+        
+        function renderCompanyView() {
+            if (!appData.selectedCompanyId) {
+                welcomeMessageEl.classList.remove('hidden');
+                companyViewEl.classList.add('hidden');
+                return;
+            }
+
+            const company = appData.companies.find(c => c.id === appData.selectedCompanyId);
+            if (!company) return;
+
+            welcomeMessageEl.classList.add('hidden');
+            companyViewEl.classList.remove('hidden');
+            
+            companyTitleEl.textContent = company.name;
+            urlListContainer.innerHTML = '';
+
+            if (company.urls.length === 0) {
+                urlListContainer.innerHTML = '<p class="text-gray-500 text-center">Chưa có URL nào. Hãy thêm một URL để bắt đầu.</p>';
+            }
+
+            company.urls.forEach(urlItem => {
+                const urlCard = document.createElement('div');
+                urlCard.className = 'bg-white/70 p-4 rounded-lg border border-white/30';
+                
+                const urlHeader = document.createElement('div');
+                urlHeader.className = 'flex justify-between items-center';
+                urlHeader.innerHTML = `<a href="${urlItem.url}" target="_blank" class="font-semibold text-blue-700 hover:underline truncate">${urlItem.url}</a>`;
+                
+                const folderList = document.createElement('div');
+                folderList.className = 'mt-2 pl-4 border-l-2 border-sky-200/50 space-y-1';
+
+                urlItem.folders.forEach(folder => {
+                    const folderEl = document.createElement('p');
+                    folderEl.className = 'text-gray-700';
+                    folderEl.textContent = folder;
+                    folderList.appendChild(folderEl);
+                });
+
+                const addFolderBtn = document.createElement('button');
+                addFolderBtn.className = 'mt-2 text-sm text-sky-700 font-semibold hover:text-sky-900 transition';
+                addFolderBtn.textContent = '+ Thêm Thư mục';
+                addFolderBtn.onclick = () => handleAddFolder(company.id, urlItem.id);
+
+                urlCard.appendChild(urlHeader);
+                urlCard.appendChild(folderList);
+                urlCard.appendChild(addFolderBtn);
+                urlListContainer.appendChild(urlCard);
+            });
+        }
+        
+        // --- Event Handlers & Actions ---
+
+        function selectCompany(companyId) {
+            appData.selectedCompanyId = companyId;
+            renderCompanyList();
+            renderCompanyView();
+        }
+
+        function handleAddCompany() {
+            const companyName = prompt("Nhập tên công ty mới:");
+            if (companyName && companyName.trim() !== '') {
+                appData.companies.push({
+                    id: Date.now(),
+                    name: companyName.trim().toUpperCase(),
+                    urls: []
+                });
+                saveData();
+                renderCompanyList();
+            }
+        }
+        
+        function handleAddUrl() {
+            if (!appData.selectedCompanyId) return;
+            
+            const url = prompt("Nhập đường dẫn (URL) thư mục:");
+            if (url && url.trim() !== '') {
+                const company = appData.companies.find(c => c.id === appData.selectedCompanyId);
+                if (company) {
+                    company.urls.push({
+                        id: Date.now(),
+                        url: url.trim(),
+                        folders: []
+                    });
+                    saveData();
+                    renderCompanyView();
+                }
+            }
+        }
+        
+        function handleAddFolder(companyId, urlId) {
+            const folderName = prompt("Nhập tên thư mục mới:");
+            if (folderName && folderName.trim() !== '') {
+                const company = appData.companies.find(c => c.id === companyId);
+                const urlItem = company?.urls.find(u => u.id === urlId);
+                if (urlItem) {
+                    urlItem.folders.push(folderName.trim());
+                    saveData();
+                    renderCompanyView();
+                }
+            }
+        }
+
+        // --- Initialization ---
+        
+        addCompanyBtn.addEventListener('click', handleAddCompany);
+        addUrlBtn.addEventListener('click', handleAddUrl);
+
+        loadData();
+        renderCompanyList();
+        renderCompanyView();
+
+    </script>
+</body>
+</html>
+
